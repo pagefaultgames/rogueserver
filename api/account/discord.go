@@ -47,32 +47,7 @@ type DiscordProvider interface {
 	HandleDiscordCallback(r *http.Request) (string, error)
 	RetrieveDiscordId(code string) (string, error)
 	GetUserDiscordAdminRoles(discordId string, discordGuildID string) ([]AdminRole, error)
-	HasUserDiscordAdminRole(discordId string, discordGuildID string, roles []AdminRole) (bool, error)
-}
-
-type AdminRole int
-
-// Has to match the client side `AdminRole` enum
-
-const (
-	AdminRoleDev AdminRole = iota
-	AdminRoleBugReportManager
-	AdminRoleHelper
-	AdminRoleBalance
-	AdminRoleDivHead
-)
-
-type discordAdminRole struct {
-	id   string
-	role AdminRole
-}
-
-var discordAdminRoles = []discordAdminRole{
-	{id: "1472724898291126403", role: AdminRoleDev},
-	{id: "1581317400115282012", role: AdminRoleBugReportManager},
-	{id: "1581316369725784236", role: AdminRoleHelper},
-	{id: "1581316462528696320", role: AdminRoleBalance},
-	{id: "1581316409198387200", role: AdminRoleDivHead},
+	HasUserDiscordAdminPermission(discordId string, discordGuildID string, permission AdminPermission) (bool, error)
 }
 
 type discordProvider struct {
@@ -198,20 +173,20 @@ func (s *discordProvider) GetUserDiscordAdminRoles(discordId string, discordGuil
 	return adminRoles, nil
 }
 
-func (s *discordProvider) HasUserDiscordAdminRole(discordId string, discordGuildID string, roles []AdminRole) (bool, error) {
-	adminRoles, err := s.GetUserDiscordAdminRoles(discordId, DiscordGuildID)
+func (s *discordProvider) HasUserDiscordAdminPermission(discordId string, discordGuildID string, permission AdminPermission) (bool, error) {
+	adminRoles, err := s.GetUserDiscordAdminRoles(discordId, discordGuildID)
 	if err != nil {
 		return false, err
 	}
 
-	var hasRole bool
-	for _, role := range roles {
-		// Check if the user has ANY of the required admin roles
-		if slices.Contains(adminRoles, role) {
-			hasRole = true
+	var hasPermission bool
+	for _, role := range adminRoles {
+		// Check if the user has ANY of the required admin roles that grant the permission
+		if slices.Contains(rolePermissions[role], permission) {
+			hasPermission = true
 			break
 		}
 	}
 
-	return hasRole, nil
+	return hasPermission, nil
 }

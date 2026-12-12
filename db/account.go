@@ -207,7 +207,7 @@ type AdminSearchResponse struct {
 	SystemData   *defs.SystemSaveData `json:"systemData,omitzero"`
 }
 
-func (s *store) FetchAdminDetailsByUsername(dbUsername string) (AdminSearchResponse, error) {
+func (s *store) FetchAdminDetailsByUsername(dbUsername string, hasManagePermission bool) (AdminSearchResponse, error) {
 	var username, discordId, googleId, lastActivity, registered sql.NullString
 	var adminResponse AdminSearchResponse
 
@@ -222,6 +222,11 @@ func (s *store) FetchAdminDetailsByUsername(dbUsername string) (AdminSearchRespo
 		GoogleId:     googleId.String,
 		LastActivity: lastActivity.String,
 		Registered:   registered.String,
+	}
+
+	if !hasManagePermission {
+		adminResponse.DiscordId = ""
+		adminResponse.GoogleId = ""
 	}
 
 	return adminResponse, nil
