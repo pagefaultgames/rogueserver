@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 
 	"github.com/bwmarrin/discordgo"
 )
@@ -45,7 +46,33 @@ var (
 type DiscordProvider interface {
 	HandleDiscordCallback(r *http.Request) (string, error)
 	RetrieveDiscordId(code string) (string, error)
-	IsUserDiscordAdmin(discordId string, discordGuildID string) (bool, error)
+	GetUserDiscordAdminRoles(discordId string, discordGuildID string) ([]AdminRole, error)
+	HasUserDiscordAdminRole(discordId string, discordGuildID string, roles []AdminRole) (bool, error)
+}
+
+type AdminRole int
+
+// Has to match the client side `AdminRole` enum
+
+const (
+	AdminRoleDev AdminRole = iota
+	AdminRoleBugReportManager
+	AdminRoleHelper
+	AdminRoleBalance
+	AdminRoleDivHead
+)
+
+type discordAdminRole struct {
+	id   string
+	role AdminRole
+}
+
+var discordAdminRoles = []discordAdminRole{
+	{id: "1472724898291126403", role: AdminRoleDev},
+	{id: "1581317400115282012", role: AdminRoleBugReportManager},
+	{id: "1581316369725784236", role: AdminRoleHelper},
+	{id: "1581316462528696320", role: AdminRoleBalance},
+	{id: "1581316409198387200", role: AdminRoleDivHead},
 }
 
 type discordProvider struct {
@@ -153,33 +180,38 @@ func (s *discordProvider) RetrieveDiscordId(code string) (string, error) {
 	return user.Id, nil
 }
 
-func (s *discordProvider) IsUserDiscordAdmin(discordId string, discordGuildID string) (bool, error) {
-	// fetch all roles from discord
-	roles, err := DiscordSession.GuildRoles(discordGuildID)
+func (s *discordProvider) GetUserDiscordAdminRoles(discordId string, discordGuildID string) ([]AdminRole, error) {
+	member, err := DiscordSession.GuildMember(discordGuildID, discordId)
 	if err != nil {
-		return false, err
+		return []AdminRole{}, err
 	}
 
-	// fetch all roles from user
-	userRoles, err := DiscordSession.GuildMember(discordGuildID, discordId)
-	if err != nil {
-		return false, err
-	}
-
-	// check if user has a "Dev" or a "Division Heads" role
-	var hasRole bool
-	for _, role := range userRoles.Roles {
-		for _, guildRole := range roles {
-			if role == guildRole.ID && (guildRole.Name == "Dev" || guildRole.Name == "Division Heads" || guildRole.Name == "Helper") {
-				hasRole = true
-				break
+	adminRoles := []AdminRole{}
+	for _, role := range discordAdminRoles {
+		for _, userRole := range member.Roles {
+			if role.id == userRole {
+				adminRoles = append(adminRoles, role.role)
 			}
 		}
 	}
 
-	if !hasRole {
-		return false, nil
+	return adminRoles, nil
+}
+
+func (s *discordProvider) HasUserDiscordAdminRole(discordId string, discordGuildID string, roles []AdminRole) (bool, error) {
+	adminRoles, err := s.GetUserDiscordAdminRoles(discordId, DiscordGuildID)
+	if err != nil {
+		return false, err
 	}
 
-	return true, nil
+	var hasRole bool
+	for _, role := range roles {
+		// Check if the user has ANY of the required admin roles
+		if slices.Contains(adminRoles, role) {
+			hasRole = true
+			break
+		}
+	}
+
+	return hasRole, nil
 }

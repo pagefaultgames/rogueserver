@@ -163,12 +163,12 @@ func handleAccountInfo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var hasAdminRole bool
+	adminRoles := []account.AdminRole{}
 	if discordId != "" {
-		hasAdminRole, _ = account.Discord.IsUserDiscordAdmin(discordId, account.DiscordGuildID)
+		adminRoles, _ = account.Discord.GetUserDiscordAdminRoles(discordId, account.DiscordGuildID)
 	}
 
-	response, err := account.Info(db.Store, username, discordId, googleId, uuid, hasAdminRole)
+	response, err := account.Info(db.Store, username, discordId, googleId, uuid, adminRoles)
 	if err != nil {
 		httpError(w, r, err, http.StatusInternalServerError)
 		return
@@ -801,7 +801,7 @@ func handleAdminDiscordLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	hasRole, err := account.Discord.IsUserDiscordAdmin(userDiscordId, account.DiscordGuildID)
+	hasRole, err := account.Discord.HasUserDiscordAdminRole(userDiscordId, account.DiscordGuildID, []account.AdminRole{account.AdminRoleDev, account.AdminRoleHelper})
 	if !hasRole || err != nil {
 		httpError(w, r, fmt.Errorf("user does not have the required role"), http.StatusForbidden)
 		return
@@ -848,7 +848,7 @@ func handleAdminDiscordUnlink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	hasRole, err := account.Discord.IsUserDiscordAdmin(userDiscordId, account.DiscordGuildID)
+	hasRole, err := account.Discord.HasUserDiscordAdminRole(userDiscordId, account.DiscordGuildID, []account.AdminRole{account.AdminRoleDev, account.AdminRoleHelper})
 	if !hasRole || err != nil {
 		httpError(w, r, fmt.Errorf("user does not have the required role"), http.StatusForbidden)
 		return
@@ -906,7 +906,7 @@ func handleAdminGoogleLink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	hasRole, err := account.Discord.IsUserDiscordAdmin(userDiscordId, account.DiscordGuildID)
+	hasRole, err := account.Discord.HasUserDiscordAdminRole(userDiscordId, account.DiscordGuildID, []account.AdminRole{account.AdminRoleDev, account.AdminRoleHelper})
 	if !hasRole || err != nil {
 		httpError(w, r, fmt.Errorf("user does not have the required role"), http.StatusForbidden)
 		return
@@ -953,7 +953,7 @@ func handleAdminGoogleUnlink(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	hasRole, err := account.Discord.IsUserDiscordAdmin(userDiscordId, account.DiscordGuildID)
+	hasRole, err := account.Discord.HasUserDiscordAdminRole(userDiscordId, account.DiscordGuildID, []account.AdminRole{account.AdminRoleDev, account.AdminRoleHelper})
 	if !hasRole || err != nil {
 		httpError(w, r, fmt.Errorf("user does not have the required role"), http.StatusForbidden)
 		return
@@ -1011,7 +1011,11 @@ func handleAdminSearch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	hasRole, err := account.Discord.IsUserDiscordAdmin(userDiscordId, account.DiscordGuildID)
+	hasRole, err := account.Discord.HasUserDiscordAdminRole(
+		userDiscordId,
+		account.DiscordGuildID,
+		[]account.AdminRole{account.AdminRoleDev, account.AdminRoleHelper, account.AdminRoleDivHead, account.AdminRoleBugReportManager},
+	)
 	if !hasRole || err != nil {
 		httpError(w, r, fmt.Errorf("user does not have the required role"), http.StatusForbidden)
 		return
@@ -1028,6 +1032,7 @@ func handleAdminSearch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// this does a single call that does a query for multiple columns from our database and makes an object out of it, which is returned to us
+	// TODO: If the user doesn't have "manage" account permissions (bug report managers) discord and google id should be left out
 	adminSearchResult, err := db.Store.FetchAdminDetailsByUsername(username)
 	if err != nil {
 		httpError(w, r, err, http.StatusInternalServerError)

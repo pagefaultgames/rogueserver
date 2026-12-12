@@ -18,11 +18,11 @@
 package account
 
 type InfoResponse struct {
-	Username        string `json:"username"`
-	DiscordId       string `json:"discordId"`
-	GoogleId        string `json:"googleId"`
-	LastSessionSlot int    `json:"lastSessionSlot"`
-	HasAdminRole    bool   `json:"hasAdminRole"`
+	Username        string      `json:"username"`
+	DiscordId       string      `json:"discordId"`
+	GoogleId        string      `json:"googleId"`
+	LastSessionSlot int         `json:"lastSessionSlot"`
+	AdminRoles      []AdminRole `json:"adminRoles"`
 }
 
 type InfoStore interface {
@@ -30,14 +30,14 @@ type InfoStore interface {
 }
 
 // /account/info - get account info
-func Info[T InfoStore](store T, username string, discordId string, googleId string, uuid []byte, hasAdminRole bool) (InfoResponse, error) {
+func Info[T InfoStore](store T, username string, discordId string, googleId string, uuid []byte, adminRoles []AdminRole) (InfoResponse, error) {
 	slot, _ := store.GetLatestSessionSaveDataSlot(uuid)
 	response := InfoResponse{
 		Username:        username,
 		LastSessionSlot: slot,
 		DiscordId:       discordId,
 		GoogleId:        googleId,
-		HasAdminRole:    hasAdminRole,
+		AdminRoles:      adminRoles,
 	}
 	return response, nil
 }
