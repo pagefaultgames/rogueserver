@@ -46,16 +46,16 @@ var discordAdminRoles = []discordAdminRole{
 type AdminPermission int
 
 const (
-	AdminAccountView AdminPermission = iota
+	AdminAccountView AdminPermission = 1 << iota
 	AdminAccountManage
 	AdminDailySeed
 	AdminInbox
 )
 
-var rolePermissions = map[AdminRole][]AdminPermission{
-	AdminRoleDev:              {AdminAccountView, AdminAccountManage, AdminDailySeed, AdminInbox},
-	AdminRoleBugReportManager: {AdminAccountView},
-	AdminRoleHelper:           {AdminAccountView, AdminAccountManage},
-	AdminRoleBalance:          {AdminDailySeed},
-	AdminRoleDivHead:          {AdminInbox, AdminAccountView, AdminAccountManage},
+var rolePermissions = map[AdminRole]AdminPermission{
+	AdminRoleDev:              AdminAccountView | AdminAccountManage | AdminDailySeed | AdminInbox,
+	AdminRoleBugReportManager: AdminAccountView,
+	AdminRoleHelper:           AdminAccountView | AdminAccountManage,
+	AdminRoleBalance:          AdminDailySeed,
+	AdminRoleDivHead:          AdminInbox | AdminAccountView | AdminAccountManage,
 }

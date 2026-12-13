@@ -23,7 +23,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"slices"
 
 	"github.com/bwmarrin/discordgo"
 )
@@ -182,7 +181,7 @@ func (s *discordProvider) HasUserDiscordAdminPermission(discordId string, discor
 	var hasPermission bool
 	for _, role := range adminRoles {
 		// Check if the user has ANY of the required admin roles that grant the permission
-		if slices.Contains(rolePermissions[role], permission) {
+		if rolePermissions[role]&permission != 0 {
 			hasPermission = true
 			break
 		}
