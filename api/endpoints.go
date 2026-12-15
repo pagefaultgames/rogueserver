@@ -163,7 +163,7 @@ func handleAccountInfo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	adminRoles := []account.AdminRole{}
+	var adminRoles []account.AdminRole
 	if discordId != "" {
 		adminRoles, _ = account.Discord.GetUserDiscordAdminRoles(discordId, account.DiscordGuildID)
 	}
