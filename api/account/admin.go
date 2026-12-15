@@ -17,6 +17,8 @@
 
 package account
 
+import "os"
+
 type AdminRole int
 
 // Has to match the client side `AdminRole` enum
@@ -34,13 +36,12 @@ type discordAdminRole struct {
 	role AdminRole
 }
 
-// TODO: Change the IDs to the pokerogueserver ids
 var discordAdminRoles = []discordAdminRole{
-	{id: "1247264479142608987", role: AdminRoleDev},
-	{id: "1280203087491104819", role: AdminRoleBugReportManager},
-	{id: "1281538441875689552", role: AdminRoleHelper},
-	{id: "1237081340420161718", role: AdminRoleBalance},
-	{id: "1242276202090074284", role: AdminRoleDivHead},
+	{id: os.Getenv("adminRoleDev"), role: AdminRoleDev},
+	{id: os.Getenv("adminRoleBugReportManager"), role: AdminRoleBugReportManager},
+	{id: os.Getenv("adminRoleHelper"), role: AdminRoleHelper},
+	{id: os.Getenv("adminRoleBalance"), role: AdminRoleBalance},
+	{id: os.Getenv("adminRoleDivHead"), role: AdminRoleDivHead},
 }
 
 type AdminPermission int
