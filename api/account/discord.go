@@ -45,7 +45,8 @@ var (
 type DiscordProvider interface {
 	HandleDiscordCallback(r *http.Request) (string, error)
 	RetrieveDiscordId(code string) (string, error)
-	IsUserDiscordAdmin(discordId string, discordGuildID string) (bool, error)
+	GetUserDiscordAdminRoles(discordId string, discordGuildID string) ([]AdminRole, error)
+	HasUserDiscordAdminPermission(discordId string, discordGuildID string, permission AdminPermission) (bool, error)
 }
 
 type discordProvider struct {
@@ -153,33 +154,38 @@ func (s *discordProvider) RetrieveDiscordId(code string) (string, error) {
 	return user.Id, nil
 }
 
-func (s *discordProvider) IsUserDiscordAdmin(discordId string, discordGuildID string) (bool, error) {
-	// fetch all roles from discord
-	roles, err := DiscordSession.GuildRoles(discordGuildID)
+func (s *discordProvider) GetUserDiscordAdminRoles(discordId string, discordGuildID string) ([]AdminRole, error) {
+	member, err := DiscordSession.GuildMember(discordGuildID, discordId)
 	if err != nil {
-		return false, err
+		return []AdminRole{}, err
 	}
 
-	// fetch all roles from user
-	userRoles, err := DiscordSession.GuildMember(discordGuildID, discordId)
-	if err != nil {
-		return false, err
-	}
-
-	// check if user has a "Dev" or a "Division Heads" role
-	var hasRole bool
-	for _, role := range userRoles.Roles {
-		for _, guildRole := range roles {
-			if role == guildRole.ID && (guildRole.Name == "Dev" || guildRole.Name == "Division Heads" || guildRole.Name == "Helper") {
-				hasRole = true
-				break
+	adminRoles := []AdminRole{}
+	for _, role := range discordAdminRoles {
+		for _, userRole := range member.Roles {
+			if role.id == userRole {
+				adminRoles = append(adminRoles, role.role)
 			}
 		}
 	}
 
-	if !hasRole {
-		return false, nil
+	return adminRoles, nil
+}
+
+func (s *discordProvider) HasUserDiscordAdminPermission(discordId string, discordGuildID string, permission AdminPermission) (bool, error) {
+	adminRoles, err := s.GetUserDiscordAdminRoles(discordId, discordGuildID)
+	if err != nil {
+		return false, err
 	}
 
-	return true, nil
+	var hasPermission bool
+	for _, role := range adminRoles {
+		// Check if the user has ANY of the required admin roles that grant the permission
+		if rolePermissions[role]&permission != 0 {
+			hasPermission = true
+			break
+		}
+	}
+
+	return hasPermission, nil
 }
