@@ -111,12 +111,13 @@ func validatePlaytime(systemData defs.SystemSaveData, oldSystem defs.SystemSaveD
 	return nil
 }
 
-// Helper method for validating the game version and applied migrators
+// validateSystemVersion validates the game version and applied migrators for systemData.
 //
-// Guard calls with `!defs.IsBeta` so this function is stripped from beta builds.
-//
-// Returns `nil` if the version and migrators are valid, otherwise returns an error indicating the issue.
+// It returns the first error encountered during validation, if any.
 func validateSystemVersion(systemData defs.SystemSaveData, oldSystem defs.SystemSaveData) error {
+	if defs.IsBeta {
+		return nil
+	}
 	minVerCmp, err := savedata.CompareGameVersion("1.12.3.3", systemData.GameVersion)
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrVersionCompare, err)
@@ -428,12 +429,9 @@ func handleUpdateAll(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		if !defs.IsBeta {
-			err = validateSystemVersion(data.System, oldSystem)
-			if err != nil {
-				httpError(w, r, err, http.StatusBadRequest)
-				return
-			}
+		if err = validateSystemVersion(data.System, oldSystem); err != nil {
+			httpError(w, r, err, http.StatusBadRequest)
+			return
 		}
 	}
 
@@ -550,12 +548,9 @@ func handleSystem(w http.ResponseWriter, r *http.Request) {
 				httpError(w, r, err, http.StatusBadRequest)
 				return
 			}
-			if !defs.IsBeta {
-				err = validateSystemVersion(system, oldSystem)
-				if err != nil {
-					httpError(w, r, err, http.StatusBadRequest)
-					return
-				}
+			if err = validateSystemVersion(system, oldSystem); err != nil {
+				httpError(w, r, err, http.StatusBadRequest)
+				return
 			}
 		}
 
